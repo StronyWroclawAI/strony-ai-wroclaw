@@ -7,6 +7,7 @@ import { ensureSchema, hasDb, uuid, nowIso, all, first, run, mediaUrl } from '..
 import { sendEmail, notifyAboutLead, emailConfigured, sendClientEmail } from '../../_lib/email.js';
 import { gmailConfigured, gmailAddress } from '../../_lib/smtp.js';
 import { normalizeUrl } from '../../_lib/validate.js';
+import { cleanSignature, signatureFrom, composeWithSignature, DEFAULT_SIGNATURE } from '../../_lib/signature.js';
 import { newToken, cleanAnswers, BRIEF_KINDS, knownLogo, applyKnownLogo } from '../../_lib/brief.js';
 import { saveUpload, serveFile, deleteFileRow, publicFile, saveDoc, publicDoc, deleteDocRow } from '../../_lib/files.js';
 import { readStats } from '../../_lib/stats.js';
@@ -245,7 +246,7 @@ export async function onRequest(context) {
         const files = (await all(env, `SELECT * FROM lead_files WHERE lead_id = ? ORDER BY kind, created_at`, lead.id)).map(publicFile);
         const docs = (await all(env, `SELECT * FROM lead_docs WHERE lead_id = ? ORDER BY kind, created_at`, lead.id)).map(publicDoc);
         lead.effects = parseEffects(lead.effects);
-        return json({ ok: true, lead, notes, brief: brief || null, briefs, files, docs, logo: logo || null, emails, mail: { gmail: gmailConfigured(env), from: gmailConfigured(env) ? gmailAddress(env) : null } });
+        return json({ ok: true, lead, notes, brief: brief || null, briefs, files, docs, logo: logo || null, emails, mail: { gmail: gmailConfigured(env), from: gmailConfigured(env) ? gmailAddress(env) : null, signature: signatureFrom(await first(env, `SELECT email_signature, facebook_url, instagram_url FROM settings WHERE id = 1`)).on } });
       }
       case 'PATCH /leads/:id': {
         const b = await body(request);
@@ -384,7 +385,7 @@ export async function onRequest(context) {
         const kind = ['brief', 'logo', 'wlasna'].includes(b.kind) ? b.kind : 'wlasna';
         const recent = await first(env, `SELECT COUNT(*) AS n FROM lead_emails WHERE created_at > ?`, new Date(Date.now() - 3600 * 1000).toISOString());
         if (recent.n >= 40) throw new HttpError(429, 'Limit 40 wiadomości na godzinę (ochrona konta Gmail). Spróbuj później.');
-        const r = await sendClientEmail(env, { to: lead.email, subject, text });
+        const r = await sendClientEmail(env, { to: lead.email, subject, text, origin: siteOrigin(env, request) });
         const row = { id: uuid(), lead_id: lead.id, kind, to_email: lead.email, subject, body: text, status: r.ok ? 'sent' : 'failed', error: r.ok ? null : String(r.error || '').slice(0, 500), created_at: nowIso() };
         await run(env, `INSERT INTO lead_emails (id, lead_id, kind, to_email, subject, body, status, error, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, row.id, row.lead_id, row.kind, row.to_email, row.subject, row.body, row.status, row.error, row.created_at);
         if (!r.ok) return json({ ok: false, message: `Nie wysłano: ${r.error}`, item: row }, 502);
@@ -603,8 +604,21 @@ export async function onRequest(context) {
       }
 
       // ===== Ustawienia =====
-      case 'GET /settings':
-        return json({ ok: true, settings: await first(env, `SELECT recruitment_open, contact_email, posts_enabled, facebook_url, instagram_url, offer_mode, offer_mode_at, spots_enabled, spots_free, spots_total, spots_until, spots_at FROM settings WHERE id = 1`) });
+      case 'GET /settings': {
+        const row = await first(env, `SELECT recruitment_open, contact_email, posts_enabled, facebook_url, instagram_url, offer_mode, offer_mode_at, spots_enabled, spots_free, spots_total, spots_until, spots_at, email_signature FROM settings WHERE id = 1`);
+        const signature = signatureFrom(row);
+        if (row) delete row.email_signature;
+        return json({ ok: true, settings: row, signature, signature_default: DEFAULT_SIGNATURE });
+      }
+      // Podgląd podpisu e-maili (bez zapisu) — ten sam kod, który składa wysyłane wiadomości
+      case 'POST /signature/preview': {
+        const b = await body(request);
+        const c = cleanSignature(b.signature);
+        if (!c.ok) throw bad(c.message);
+        const text = typeof b.text === 'string' && b.text.trim() ? b.text.slice(0, 10000) : 'Dzień dobry,\n\nto jest przykładowa treść wiadomości.';
+        const msg = composeWithSignature(text, c.value, siteOrigin(env, request));
+        return json({ ok: true, html: msg.html, text: msg.text });
+      }
       case 'PUT /settings': {
         const b = await body(request);
         const sets = [];
@@ -648,6 +662,12 @@ export async function onRequest(context) {
             sets.push('spots_until = ?');
             vals.push(u);
           }
+        }
+        if ('email_signature' in b) {
+          const c = cleanSignature(b.email_signature);
+          if (!c.ok) throw bad(c.message);
+          sets.push('email_signature = ?');
+          vals.push(JSON.stringify(c.value));
         }
         if ('posts_enabled' in b) {
           sets.push('posts_enabled = ?');

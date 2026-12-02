@@ -7,6 +7,7 @@ import { esc } from './render.js';
 import { scopeLabel } from './validate.js';
 import { contactEmail } from './http.js';
 import { gmailConfigured, sendViaGmail } from './smtp.js';
+import { readSignature, composeWithSignature } from './signature.js';
 
 /** Powiadomienia do właściciela: przez Gmail (jeśli skonfigurowany) albo przez Resend. */
 export function emailConfigured(env) {
@@ -26,9 +27,10 @@ export function textToHtml(text) {
 }
 
 /** Wiadomość do klienta — wyłącznie z konta Gmail (nadawca: GMAIL_USER). */
-export async function sendClientEmail(env, { to, subject, text }) {
-  // Zwykły tekst, bez szablonu HTML — taka wiadomość wygląda jak pisana ręcznie i rzadziej trafia do spamu.
-  return sendViaGmail(env, { to, subject, text, fromName: 'Grzegorz — Strony AI Wrocław' });
+export async function sendClientEmail(env, { to, subject, text, origin }) {
+  // Treść jak pisana ręcznie (bez szablonu) + podpis z Ustawień panelu (HTML i tekst), tak jak stopka w Gmailu.
+  const msg = composeWithSignature(text, await readSignature(env), origin);
+  return sendViaGmail(env, { to, subject, text: msg.text, html: msg.html, fromName: 'Grzegorz — Strony AI Wrocław' });
 }
 
 function fromAddress(env) {

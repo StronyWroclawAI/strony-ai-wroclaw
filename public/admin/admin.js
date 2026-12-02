@@ -4,7 +4,7 @@
    Sesja jest w ciasteczku HttpOnly — ten skrypt nie zna hasła ani kluczy.
    ========================================================= */
 (function () {
-  const PANEL_VERSION = '2026-11-24 · brief bez pytań o znane logo';
+  const PANEL_VERSION = '2026-12-02 · podpis e-maili';
   'use strict';
 
   // ---------- Pomocnicze ----------
@@ -662,6 +662,7 @@
     const leadFiles = res.data ? res.data.files || [] : [];
     const leadDocs = res.data ? res.data.docs || [] : [];
     const mail = (res.data && res.data.mail) || { gmail: false, from: null };
+    SIGN = mail.gmail && mail.signature ? '' : SIGN_TEXT;
     const mailer = leadMailer(lead, leadEmails, mail);
     if (!lead) {
       main.replaceChildren(h('a', { class: 'back', href: '#zgloszenia', text: '← Wszystkie zgłoszenia' }), h('div', { class: 'empty', text: 'Nie znaleziono zgłoszenia — mogło zostać usunięte.' }));
@@ -916,7 +917,9 @@
   }
 
   /** Sekcja „Brief projektowy” w szczegółach zgłoszenia. */
-  const SIGN = 'Pozdrawiam\nGrzegorz\nStrony AI Wrocław';
+  // Zakończenie wiadomości w szablonach. Gdy w Ustawieniach włączony jest podpis e-maili, serwer dokleja go sam — wtedy szablony kończą się bez „Pozdrawiam”.
+  const SIGN_TEXT = 'Pozdrawiam\nGrzegorz\nStrony AI Wrocław';
+  let SIGN = SIGN_TEXT;
 
   /** Sekcja „E-mail do klienta”: pisanie i wysyłka z konta Gmail + historia wysłanych wiadomości. */
   function leadMailer(lead, emails, mail) {
@@ -971,7 +974,7 @@
       },
       h('p', { class: 'small' }, 'Do: ', h('strong', { text: `${lead.contact_name} <${lead.email}>` })),
       field('Temat', subject),
-      field('Treść', bodyIn),
+      field('Treść', bodyIn, mail.gmail && mail.signature ? 'Podpis (stopka z linkami i banerem) doda się automatycznie — ustawisz go w Ustawieniach → Podpis e-maili.' : undefined),
       msg,
       mail.gmail
         ? h('div', { class: 'actions' }, sendBtn, h('button', { class: 'btn', type: 'button', text: 'Otwórz w Gmailu', onclick: () => window.open(gmailUrl(), '_blank', 'noopener') }))
@@ -4012,9 +4015,73 @@
     );
   }
 
+  /** Podpis e-maili do klientów (stopka jak w Gmailu) — doklejany do każdej wiadomości wysłanej z panelu. */
+  function signaturePanel(sig, defaults) {
+    sig = Object.assign({}, defaults || {}, sig || {});
+    const F = [
+      ['greeting', 'Pozdrowienie', 'np. „Pozdrawiam”'],
+      ['name', 'Imię i nazwisko', 'pogrubione'],
+      ['brand', 'Nazwa firmy', 'pogrubiona; to też tekst linków do Facebooka i Instagrama'],
+      ['role', 'Czym się zajmujesz', ''],
+      ['motto', 'Hasło', 'kursywą'],
+      ['website', 'Strona www', 'pełny adres, np. https://www.stronyaiwroclaw.pl'],
+      ['facebook', 'Facebook', 'adres profilu (puste = bez linku)'],
+      ['instagram', 'Instagram', 'adres profilu (puste = bez linku)'],
+      ['location', 'Dopisek na końcu', 'np. „Wrocław • współpraca z firmami z całej Polski”'],
+    ];
+    const inputs = {};
+    F.forEach(([k]) => (inputs[k] = h('input', { type: ['website', 'facebook', 'instagram'].includes(k) ? 'url' : 'text', maxlength: '300', value: sig[k] || '', 'data-sig': k })));
+    const on = h('input', { type: 'checkbox', role: 'switch', checked: sig.on !== false, 'data-sig-on': '' });
+    const banner = h('input', { type: 'checkbox', checked: sig.banner !== false, 'data-sig-banner': '' });
+    const frame = h('iframe', { class: 'sig-preview', title: 'Podgląd podpisu', sandbox: '', 'data-sig-preview': '' });
+    const msg = h('div', { 'aria-live': 'polite' });
+    const value = () => {
+      const v = { on: on.checked, banner: banner.checked };
+      F.forEach(([k]) => (v[k] = inputs[k].value.trim()));
+      return v;
+    };
+    let timer = null;
+    async function preview() {
+      const { data, error } = await q(api('signature/preview', { method: 'POST', body: { signature: value() } }));
+      if (error) return msg.replaceChildren(h('div', { class: 'alert alert--error', text: errMsg(error) }));
+      msg.replaceChildren();
+      frame.srcdoc = data.html || '<p style="font-family:Arial;color:#667">Podpis wyłączony — wiadomości idą bez stopki.</p>';
+    }
+    const later = () => { clearTimeout(timer); timer = setTimeout(preview, 400); };
+    Object.values(inputs).forEach((i) => i.addEventListener('input', later));
+    on.addEventListener('change', preview);
+    banner.addEventListener('change', preview);
+    const save = h('button', { class: 'btn btn--primary', type: 'button', 'data-sig-save': '', text: 'Zapisz podpis', onclick: async () => {
+      busy(save, true);
+      const { error } = await q(api('settings', { method: 'PUT', body: { email_signature: value() } }));
+      busy(save, false);
+      if (error) return msg.replaceChildren(h('div', { class: 'alert alert--error', text: errMsg(error) }));
+      toast('Podpis zapisany. Będzie dodawany do wiadomości wysyłanych z panelu.');
+    } });
+    const reset = h('button', { class: 'btn', type: 'button', text: 'Przywróć domyślny', onclick: () => {
+      F.forEach(([k]) => (inputs[k].value = (defaults && defaults[k]) || ''));
+      on.checked = true; banner.checked = true; preview();
+    } });
+    setTimeout(preview, 0);
+    return h(
+      'section',
+      { class: 'panel', id: 'podpis-email' },
+      h('h2', { text: 'Podpis e-maili do klientów' }),
+      h('p', { class: 'small muted', text: 'Gmail dokleja swój podpis tylko wtedy, gdy piszesz w Gmailu. Wiadomości wysyłane z panelu dostają ten podpis — z linkami i banerem z logo, tak jak w Gmailu. Treść maila piszesz bez „Pozdrawiam”, podpis doda się sam.' }),
+      h('label', { class: 'switch' }, on, h('span', { class: 'switch__track', 'aria-hidden': 'true' }), h('span', { text: 'Dodawaj podpis do wiadomości' })),
+      h('div', { class: 'grid-2 sig-grid' }, F.map(([k, label, hint]) => field(label, inputs[k], hint || undefined))),
+      h('label', { class: 'check' }, banner, h('span', null, h('strong', { text: 'Baner z logo pod podpisem' }), ' — obrazek z adresu strony (/assets/img/email/podpis-baner.jpg)')),
+      h('h3', { text: 'Podgląd' }),
+      frame,
+      msg,
+      h('div', { class: 'actions' }, save, reset)
+    );
+  }
+
   async function viewSettings(main) {
     // (wersja panelu widoczna w Stanie konfiguracji — po wdrożeniu łatwo sprawdzić, czy przeglądarka wczytała nowy panel)
-    const settings = (await api('settings')).settings || { recruitment_open: 1, contact_email: 'stronyaiwroclaw@gmail.com' };
+    const settingsRes = await api('settings');
+    const settings = settingsRes.settings || { recruitment_open: 1, contact_email: 'stronyaiwroclaw@gmail.com' };
 
     // Nabór
     const toggle = h('input', { type: 'checkbox', role: 'switch', checked: settings.recruitment_open });
@@ -4218,6 +4285,7 @@
         h('p', { class: 'small muted', text: 'Wyłączenie naboru nie usuwa żadnych zgłoszeń ani kontaktów. Aby usunąć dane konkretnej osoby, otwórz jej zgłoszenie i użyj przycisku „Usuń zgłoszenie”.' })
       ),
       h('section', { class: 'panel' }, h('h2', { text: 'Adres e-mail na stronie' }), field('Adres kontaktowy wyświetlany na stronie', email, 'Adres, na który przychodzą powiadomienia, ustawiasz w Cloudflare (zmienna NOTIFY_TO).'), emailBtn),
+      signaturePanel(settingsRes.signature, settingsRes.signature_default),
       socialPanel(settings),
       h('section', { class: 'panel' }, h('h2', { text: 'Stan konfiguracji' }), cfgBox),
       passwordPanel()

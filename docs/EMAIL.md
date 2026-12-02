@@ -44,3 +44,11 @@ Zapisz, potem **Deployments → ⋯ → Retry deployment**.
 - Wysyłka działa tylko do adresu e-mail zapisanego w zgłoszeniu.
 - Jeśli Google odrzuci logowanie (błąd 535), utwórz nowe hasło aplikacji i podmień sekret.
 - Projekt Pages musi mieć aktualną datę zgodności (Settings → Runtime → Compatibility date — ustaw dzisiejszą, jeśli wysyłka zgłasza błąd połączenia).
+
+## Podpis (stopka) w wiadomościach z panelu
+Gmail dokleja swój podpis tylko przy pisaniu w Gmailu — wiadomości wysyłane z panelu (SMTP, hasło aplikacji) go nie dostają. Dlatego podpis ustawiasz w panelu: **Ustawienia → Podpis e-maili do klientów** (pozdrowienie, imię i nazwisko, firma, opis, hasło, strona www, Facebook, Instagram, dopisek, baner z logo). Podgląd pokazuje dokładnie to, co dostanie klient.
+- Wiadomości z podpisem idą w dwóch wersjach: HTML (pogrubienia, linki, baner) i zwykły tekst.
+- Baner to plik `public/assets/img/email/podpis-baner.jpg` z adresu strony (SITE_URL) — po zmianie pliku podmień go w tym miejscu.
+- Gdy podpis jest włączony, szablony wiadomości (brief, wybór logo, nowa wiadomość) kończą się bez „Pozdrawiam” — podpis dokleja serwer.
+- Wyłączenie przełącznika „Dodawaj podpis do wiadomości” przywraca zwykłe wiadomości tekstowe.
+- Schemat bazy v29 (`settings.email_signature`), kod: `functions/_lib/signature.js`.

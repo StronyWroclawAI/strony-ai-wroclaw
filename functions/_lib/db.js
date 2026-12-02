@@ -4,7 +4,7 @@
 
 import { SEED } from './seed.js';
 
-export const SCHEMA_VERSION = '28';
+export const SCHEMA_VERSION = '29';
 
 // Każda instrukcja w osobnym elemencie (D1 wykonuje je w jednej transakcji przez batch()).
 export const SCHEMA = [
@@ -119,6 +119,8 @@ export const SCHEMA = [
 
 // Kolumny dodane w kolejnych wersjach (ALTER TABLE nie ma „IF NOT EXISTS” w SQLite).
 export const MIGRATIONS = [
+  // v29: podpis (stopka) e-maili do klientów wysyłanych z panelu — JSON (functions/_lib/signature.js); '' = podpis domyślny
+  `ALTER TABLE settings ADD COLUMN email_signature TEXT NOT NULL DEFAULT ''`,
   // v28: logo przy „tylko stronie” — „wlasne” (klient dostarczy własne logo) / „bez” (logo niepotrzebne); '' = nie dotyczy / nie podano
   `ALTER TABLE leads ADD COLUMN logo_choice TEXT NOT NULL DEFAULT ''`,
   // v27: zakres zgłoszenia — „strona” (tylko strona internetowa) / „strona_logo” (strona + logo); '' = nie podano (starsze zgłoszenia)
