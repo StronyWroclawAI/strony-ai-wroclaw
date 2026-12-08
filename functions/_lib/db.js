@@ -4,7 +4,7 @@
 
 import { SEED } from './seed.js';
 
-export const SCHEMA_VERSION = '29';
+export const SCHEMA_VERSION = '30';
 
 // Każda instrukcja w osobnym elemencie (D1 wykonuje je w jednej transakcji przez batch()).
 export const SCHEMA = [
@@ -119,6 +119,8 @@ export const SCHEMA = [
 
 // Kolumny dodane w kolejnych wersjach (ALTER TABLE nie ma „IF NOT EXISTS” w SQLite).
 export const MIGRATIONS = [
+  // v30: rodzaj pozycji cennika — „strona” (pakiety tworzenia strony) / „opieka” (dalsza współpraca po uruchomieniu)
+  `ALTER TABLE pricing_packages ADD COLUMN grp TEXT NOT NULL DEFAULT 'strona'`,
   // v29: podpis (stopka) e-maili do klientów wysyłanych z panelu — JSON (functions/_lib/signature.js); '' = podpis domyślny
   `ALTER TABLE settings ADD COLUMN email_signature TEXT NOT NULL DEFAULT ''`,
   // v28: logo przy „tylko stronie” — „wlasne” (klient dostarczy własne logo) / „bez” (logo niepotrzebne); '' = nie dotyczy / nie podano
@@ -411,6 +413,19 @@ async function init(env) {
     stmts.push(db.prepare(`UPDATE settings SET contact_email = ?, updated_at = ? WHERE lower(contact_email) = ?`).bind(newEmail, t, oldEmail));
     stmts.push(db.prepare(`UPDATE site_content SET value = REPLACE(value, ?, ?), updated_at = ? WHERE instr(value, ?) > 0`).bind(oldEmail, newEmail, t, oldEmail));
   }
+  // v30: pozycje „Dalsza współpraca” (modyfikacje jednorazowe, opieka miesięczna) — dodawane jeden raz;
+  // jeśli usuniesz je w panelu, nie wrócą (znacznik care_seeded w tabeli meta)
+  (SEED.care || []).forEach((r, i) => {
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO pricing_packages (id, name, price, promo_price, promo_label, promo_until, description, items, badge, featured, grp, sort_order, is_published, created_at, updated_at)
+           SELECT ?, ?, ?, '', '', '', ?, ?, ?, ?, 'opieka', ?, 1, ?, ? WHERE NOT EXISTS (SELECT 1 FROM meta WHERE key = 'care_seeded')`
+        )
+        .bind(uuid(), r.name, r.price, r.description, r.items, r.badge, r.featured, 100 + i, t, t)
+    );
+  });
+  stmts.push(db.prepare(`INSERT OR IGNORE INTO meta (key, value) VALUES ('care_seeded', '1')`));
   stmts.push(db.prepare(`INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)`).bind(SCHEMA_VERSION));
   await db.batch(stmts);
 }

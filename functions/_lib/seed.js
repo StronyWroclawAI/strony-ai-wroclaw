@@ -547,6 +547,38 @@ export const SEED = {
    "sort_order": 15067
   },
   {
+   "key": "care.title",
+   "section": "Tryb „Cennik” – dalsza współpraca (pozycje: zakładka Cennik, rodzaj „Opieka”)",
+   "label": "Dalsza współpraca – nagłówek",
+   "kind": "text",
+   "value": "Dalsza współpraca po uruchomieniu strony",
+   "sort_order": 15070
+  },
+  {
+   "key": "care.intro",
+   "section": "Tryb „Cennik” – dalsza współpraca (pozycje: zakładka Cennik, rodzaj „Opieka”)",
+   "label": "Dalsza współpraca – wstęp",
+   "kind": "long",
+   "value": "Po 3 miesiącach aktualizacji w cenie pakietu możesz zlecać pojedyncze zmiany albo wybrać stałą opiekę nad stroną.",
+   "sort_order": 15071
+  },
+  {
+   "key": "care.note",
+   "section": "Tryb „Cennik” – dalsza współpraca (pozycje: zakładka Cennik, rodzaj „Opieka”)",
+   "label": "Dalsza współpraca – informacja pod pozycjami",
+   "kind": "long",
+   "value": "Ceny brutto. Opieka miesięczna płatna z góry za dany miesiąc; niewykorzystane godziny nie przechodzą na kolejny miesiąc. Prace ponad limit i nowe funkcje wyceniam przed rozpoczęciem. Błędy w wykonaniu strony poprawiam bezpłatnie. Domena, hosting i płatne usługi zewnętrzne nie są wliczone.",
+   "sort_order": 15072
+  },
+  {
+   "key": "care.cta",
+   "section": "Tryb „Cennik” – dalsza współpraca (pozycje: zakładka Cennik, rodzaj „Opieka”)",
+   "label": "Dalsza współpraca – przycisk pod pozycją",
+   "kind": "text",
+   "value": "Zapytaj o szczegóły",
+   "sort_order": 15073
+  },
+  {
    "key": "portfolio.eyebrow",
    "section": "Portfolio – nagłówek",
    "label": "Nad nagłówkiem",
@@ -1519,6 +1551,24 @@ export const SEED = {
    "items": "Wszystko z pakietu Strona firmowa\nPanel do samodzielnej edycji tekstów, zdjęć i cennika\nAktualności, np. promocje i wolne terminy\nPrzekazanie dostępów i krótkie wprowadzenie do panelu\n3 miesiące aktualizacji treści",
    "badge": "",
    "featured": "no"
+  }
+ ],
+ "care": [
+  {
+   "name": "Zmiany na zamówienie",
+   "price": "od 50 zł",
+   "description": "Płacisz tylko wtedy, gdy potrzebujesz zmiany — bez abonamentu i bez zobowiązań.",
+   "items": "Aktualizacja tekstów, zdjęć, cennika i godzin otwarcia\nNowa sekcja, podstrona albo galeria\nNowe funkcje, np. formularz, mapa, link do rezerwacji online\nCena zależy od liczby i zakresu zmian — podaję ją przed rozpoczęciem\nDrobne zmiany zwykle w ciągu 2–3 dni roboczych",
+   "badge": "",
+   "featured": "no"
+  },
+  {
+   "name": "Opieka miesięczna",
+   "price": "150 zł / mies.",
+   "description": "Stała opieka nad stroną: zmiany wprowadzam na bieżąco, a Ty nie musisz pamiętać o sprawach technicznych.",
+   "items": "Do 2 godzin zmian w miesiącu: teksty, zdjęcia, cennik, promocje\nOdpowiedź i realizacja zmian do 2 dni roboczych, awarie — w pierwszej kolejności\nComiesięczne sprawdzenie strony i formularza kontaktowego\nKopia zapasowa strony i aktualizacje techniczne\nPrzypomnienie o odnowieniu domeny\nWiększe prace poza limitem — 20% taniej\nBez długiej umowy: rezygnujesz z końcem miesiąca",
+   "badge": "Najwygodniej",
+   "featured": "yes"
   }
  ]
 };

@@ -4,7 +4,7 @@
    Sesja jest w ciasteczku HttpOnly — ten skrypt nie zna hasła ani kluczy.
    ========================================================= */
 (function () {
-  const PANEL_VERSION = '2026-12-02 · podpis e-maili';
+  const PANEL_VERSION = '2026-12-08 · cennik: dalsza współpraca';
   'use strict';
 
   // ---------- Pomocnicze ----------
@@ -2622,13 +2622,14 @@
     },
     cennik: {
       table: 'pricing',
-      title: 'Cennik — pakiety',
-      desc: 'Pakiety widoczne w trybie oferty „Cennik” (Ustawienia → Tryb oferty) na stronie głównej i na /oferta/#cennik. Kolejność ustawiasz strzałkami — cena „od …” w pierwszym ekranie strony głównej to cena PIERWSZEGO opublikowanego pakietu. Promocja: wpisz cenę promocyjną (regularna zostanie przekreślona), krótki opis i — opcjonalnie — datę końca; po tej dacie promocja wyłączy się sama.',
-      noun: 'pakiet',
-      label: (it) => it.name || 'Nowy pakiet',
+      title: 'Cennik — pakiety i dalsza współpraca',
+      desc: 'Pozycje widoczne w trybie oferty „Cennik” (Ustawienia → Tryb oferty) na stronie głównej, na /oferta/#cennik i na /tworzenie-stron-internetowych/. Rodzaj „Tworzenie strony” to pakiety; rodzaj „Dalsza współpraca” pokazuje się pod nimi, w osobnym bloku (np. zmiany na zamówienie, opieka miesięczna) — nagłówek i dopisek tego bloku zmienisz w Treściach strony. Kolejność ustawiasz strzałkami — cena „od …” w pierwszym ekranie strony głównej to cena PIERWSZEGO opublikowanego pakietu „Tworzenie strony”. Promocja: wpisz cenę promocyjną (regularna zostanie przekreślona), krótki opis i — opcjonalnie — datę końca; po tej dacie promocja wyłączy się sama.',
+      noun: 'pozycję',
+      label: (it) => (it.grp === 'opieka' ? '[Dalsza współpraca] ' : '') + (it.name || 'Nowa pozycja'),
       fields: [
-        { name: 'name', label: 'Nazwa pakietu', type: 'text', max: 80, required: true },
-        { name: 'price', label: 'Cena regularna', type: 'text', max: 40, hint: 'Np. „od 990 zł”. Puste pole = „Wycena indywidualna”.' },
+        { name: 'grp', label: 'Rodzaj pozycji', type: 'select', options: [['strona', 'Tworzenie strony (pakiet)'], ['opieka', 'Dalsza współpraca po uruchomieniu (zmiany, opieka)']] },
+        { name: 'name', label: 'Nazwa', type: 'text', max: 80, required: true },
+        { name: 'price', label: 'Cena regularna', type: 'text', max: 40, hint: 'Np. „od 990 zł” albo „150 zł / mies.”. Puste pole = „Wycena indywidualna”.' },
         { name: 'description', label: 'Opis', type: 'textarea', max: 400 },
         { name: 'items', label: 'Co zawiera (jedna linia = jeden punkt)', type: 'textarea', max: 1500 },
         { name: 'badge', label: 'Wyróżnienie nad nazwą', type: 'text', max: 40, hint: 'Np. „Polecany”. Puste = brak (przy aktywnej promocji pojawi się „Promocja”).' },

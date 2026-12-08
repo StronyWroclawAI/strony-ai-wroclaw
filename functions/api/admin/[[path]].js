@@ -65,7 +65,7 @@ const LISTS = {
   // Cennik (tryb oferty „Cennik”): pakiety z opcjonalną promocją (cena promocyjna, etykieta, data „do” — włącznie)
   pricing: {
     table: 'pricing_packages',
-    fields: { name: [1, 80], price: [0, 40], promo_price: [0, 40], promo_label: [0, 80], promo_until: [0, 10], description: [0, 400], items: [0, 1500], badge: [0, 40], featured: [1, 3, ['no', 'yes']] },
+    fields: { name: [1, 80], price: [0, 40], promo_price: [0, 40], promo_label: [0, 80], promo_until: [0, 10], description: [0, 400], items: [0, 1500], badge: [0, 40], featured: [1, 3, ['no', 'yes']], grp: [1, 10, ['strona', 'opieka']] },
     check: (v) => {
       if (v.promo_until && !/^\d{4}-\d{2}-\d{2}$/.test(v.promo_until)) throw bad('Data końca promocji musi mieć format RRRR-MM-DD.');
       if (v.promo_until && Number.isNaN(Date.parse(`${v.promo_until}T00:00:00Z`))) throw bad('Nieprawidłowa data końca promocji.');
@@ -83,7 +83,7 @@ class HttpError extends Error {
 const bad = (msg) => new HttpError(400, msg);
 const notFound = (msg = 'Nie znaleziono.') => new HttpError(404, msg);
 
-const LABELS = { price: 'Cena', promo_price: 'Cena promocyjna', promo_label: 'Opis promocji', promo_until: 'Promocja do', items: 'Co zawiera', badge: 'Wyróżnienie', featured: 'Wyróżniony pakiet', mode: 'Widoczne w trybie', question: 'Pytanie', answer: 'Odpowiedź', name: 'Nazwa branży', description: 'Opis', title: 'Tytuł', size: 'Szerokość kafelka' };
+const LABELS = { grp: 'Rodzaj pozycji', price: 'Cena', promo_price: 'Cena promocyjna', promo_label: 'Opis promocji', promo_until: 'Promocja do', items: 'Co zawiera', badge: 'Wyróżnienie', featured: 'Wyróżniony pakiet', mode: 'Widoczne w trybie', question: 'Pytanie', answer: 'Odpowiedź', name: 'Nazwa branży', description: 'Opis', title: 'Tytuł', size: 'Szerokość kafelka' };
 
 function str(v, [min, max, allowed], label) {
   const s = typeof v === 'string' ? v.trim() : '';

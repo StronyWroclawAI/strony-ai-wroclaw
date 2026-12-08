@@ -122,7 +122,7 @@ async function readContent(env) {
       db.prepare(`SELECT p.title, p.body, p.published_on, p.link_url, p.embed, m.id AS media_id, m.kv_key, m.alt, m.width, m.height, m.variants FROM posts p
                   LEFT JOIN media m ON m.id = p.media_id
                   WHERE p.status = 'published' ORDER BY p.published_on DESC, p.created_at DESC LIMIT ${POSTS_LIMIT}`),
-      db.prepare(`SELECT name, price, promo_price, promo_label, promo_until, description, items, badge, featured FROM pricing_packages WHERE is_published = 1 ORDER BY sort_order, created_at`),
+      db.prepare(`SELECT name, price, promo_price, promo_label, promo_until, description, items, badge, featured, grp FROM pricing_packages WHERE is_published = 1 ORDER BY sort_order, created_at`),
     ]);
     const map = {};
     for (const row of content.results) map[row.key] = row.value;
@@ -148,7 +148,9 @@ async function readContent(env) {
       industries: industries.results,
       capabilities: capabilities.results,
       faq: faq.results,
-      pricing: pricing.results,
+      // pakiety tworzenia strony i — osobno — dalsza współpraca po uruchomieniu (modyfikacje, opieka miesięczna)
+      pricing: pricing.results.filter((p) => p.grp !== 'opieka'),
+      care: pricing.results.filter((p) => p.grp === 'opieka'),
       projects: projects.results.map((p) => ({
         ...p,
         case_path: !p.is_demo && !(p.card_ver && p.slug) ? CASES.get(siteKey(p.site_url)) || null : null,
@@ -317,6 +319,7 @@ export async function renderPage(context) {
         data.pricing.length
           ? renderPricing(data.pricing, warsawDay(), (c['pricing.cta'] || '').trim() || undefined)
           : '<li class="price-card price-card--empty"><h3 class="price-card__name">Wycena indywidualna</h3><p class="price-card__desc">Napisz kilka zdań o swojej firmie — przygotuję wycenę dopasowaną do zakresu strony.</p><a class="btn btn--primary price-card__cta" href="/kontakt/">Zapytaj o wycenę</a></li>',
+      'pricing-care': () => (data.care.length ? renderPricing(data.care, warsawDay(), (c['care.cta'] || '').trim() || 'Zapytaj o szczegóły', { heading: 'h4' }) : null),
       'pricing-from': () => (data.pricing.length ? pricingFrom(data.pricing) : 'Wycena indywidualna'),
     };
     const socialHtml = renderSocial(data.social);
@@ -387,6 +390,7 @@ export async function renderPage(context) {
           else if (name === 'privacy-draft') show(!privacyComplete);
           else if (name === 'posts' || name === 'nav-posts') show(showPosts);
           else if (name === 'social') show(Boolean(socialHtml));
+          else if (name === 'care') show(data.care.length > 0);
         },
       })
       .on('[data-social-list]', {

@@ -349,7 +349,8 @@ export function promoActive(p, today = warsawDay()) {
 export const currentPrice = (p, today) => (promoActive(p, today) ? String(p.promo_price).trim() : String(p.price || '').trim());
 
 /** Karty pakietów. Link „Zapytaj o ten pakiet” przekazuje nazwę pakietu do formularza (/kontakt/?pakiet=…). */
-export function renderPricing(items, today = warsawDay(), cta = 'Zapytaj o ten pakiet') {
+export function renderPricing(items, today = warsawDay(), cta = 'Zapytaj o ten pakiet', opts = {}) {
+  const hx = opts.heading === 'h4' ? 'h4' : 'h3';
   return items
     .map((p) => {
       const promo = promoActive(p, today);
@@ -364,7 +365,7 @@ export function renderPricing(items, today = warsawDay(), cta = 'Zapytaj o ten p
       return `
       <li class="price-card${featured ? ' price-card--featured' : ''}${promo ? ' price-card--promo' : ''} reveal">
         ${badge ? `<p class="price-card__badge">${esc(badge)}</p>` : ''}
-        <h3 class="price-card__name">${esc(p.name)}</h3>
+        <${hx} class="price-card__name">${esc(p.name)}</${hx}>
         ${
           promo
             ? `<p class="price-card__price"><span class="visually-hidden">Cena promocyjna: </span>${esc(String(p.promo_price).trim())}</p>

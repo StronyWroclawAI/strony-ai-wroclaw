@@ -141,3 +141,9 @@ Nowa wartość w Cloudflare zastępuje hasło ustawione w panelu. `SESSION_SECRE
 - Widoczne tylko w trybie „Portfolio”: pierwszy ekran strony głównej (komputer: karta na górze prawej kolumny; telefon/tablet: pigułka nad nagłówkiem), przy formularzach (strona główna, /kontakt/), /oferta/ i /tworzenie-stron-internetowych/. Renderowane po stronie serwera (bez przesunięć układu).
 - Treść: prawdziwa liczba + powód ograniczenia („tylko kilka stron naraz, żeby każdej poświęcić pełną uwagę”) + „Stan na …” (data ostatniej zmiany). Zajęte miejsca jako odhaczone kratki, następne wolne z etykietą „Twoje?”. Przy 1 — „ostatnie wolne miejsce”, przy 0 — „komplet” i lista oczekujących. Termin z przeszłości nie jest pokazywany.
 - Liczbę trzeba aktualizować — nieprawdziwa informacja o ograniczonej dostępności jest nieuczciwą praktyką rynkową.
+
+## Cennik — dalsza współpraca po uruchomieniu strony (schemat bazy v30)
+- W zakładce **Cennik** każda pozycja ma **Rodzaj**: „Tworzenie strony (pakiet)” albo „Dalsza współpraca po uruchomieniu”. Pozycje dalszej współpracy pokazują się w osobnym bloku pod pakietami (strona główna, /oferta/#cennik, /tworzenie-stron-internetowych/), tylko w trybie „Cennik”.
+- Na start dodane są dwie pozycje: **Zmiany na zamówienie** (od 50 zł, jednorazowo) i **Opieka miesięczna** (150 zł / mies. — do 2 godzin zmian w miesiącu, reakcja do 2 dni roboczych, sprawdzenie strony i formularza, kopia zapasowa, przypomnienie o domenie, 20% taniej poza limitem, rezygnacja z końcem miesiąca). Wszystko zmienisz w panelu; usunięte pozycje nie wrócą same.
+- Nagłówek, wstęp, dopisek pod blokiem i tekst przycisku: **Treści strony → Tryb „Cennik” – dalsza współpraca**.
+- Cena „od …” w pierwszym ekranie liczy się tylko z pakietów „Tworzenie strony”.
